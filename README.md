@@ -8,13 +8,14 @@
 
 1. **Close the game.**
 2. **[Download the ZIP](https://github.com/martrr/anno1404-freeze-fix/archive/refs/heads/main.zip)** and extract it anywhere, for example to *Downloads*.
-3. In the extracted folder, **double-click `Fix-Anno1404-Granny2.bat`.** It finds the game, makes a backup and patches the file. Done.
+3. In the extracted folder, **double-click `Fix-Anno1404-Granny2.bat`** and choose **`1`** (Anno 1404). It finds the game, makes a backup and patches the file. Done.
 
 - Fixes both the base game (`Anno4.exe`) and the Venice addon (`Addon.exe`).
 - Only 13 bytes change. The original is kept as `bin\granny2.dll.original`, and the patch can be undone at any time.
 - **Multiplayer keeps working** with players who did not apply the patch.
 - Saves, settings and gameplay are not affected.
 - If you added workarounds before (compatibility mode, CPU affinity, `Multithreading=0`, DXVK…), you no longer need them for this problem.
+- The same bug can exist in **other games** that use the Granny 3D runtime. Choose `2` in the script to check another game, see [Other games](#other-games).
 
 ---
 
@@ -24,6 +25,7 @@
 - [How to apply](#how-to-apply)
 - [Undo](#undo)
 - [FAQ](#faq)
+- [Other games](#other-games)
 - [Technical details: cause](#technical-details-cause)
 - [Technical details: the fix](#technical-details-the-fix)
 - [Tested version](#tested-version)
@@ -45,15 +47,17 @@
 1. Close the game.
 2. [Download the ZIP](https://github.com/martrr/anno1404-freeze-fix/archive/refs/heads/main.zip) and extract it, or download `Fix-Anno1404-Granny2.bat` and `Fix-Anno1404-Granny2.ps1` from this repository into the same folder. Any folder works.
 3. Double-click **`Fix-Anno1404-Granny2.bat`**.
-4. You should see `[OK] granny2.dll patched successfully.`
+4. Choose **`1`** for Anno 1404, or **`2`** for another game. For another game, the script asks for its folder.
+5. You should see `[OK] Patched: …\bin\granny2.dll`.
 
-If the game is not found automatically, the script asks for the game folder (the folder that contains `Anno4.exe` / `Addon.exe`). You can also **drag the game folder onto the `.bat` file**.
+If Anno 1404 is not found automatically, the script asks for the game folder (the folder that contains `Anno4.exe` / `Addon.exe`). You can also **drag the game folder onto the `.bat` file**, and the script then skips the menu.
 
 What the script does:
 
-- **Finds the game.** It looks up the GOG installation in the registry and checks common GOG, Steam and Ubisoft folders.
-- **Patches only a file it recognizes.** It searches `granny2.dll` for the exact original byte sequence and patches it only if it finds it exactly once. Any other file is left untouched.
-- **Keeps the original.** The original is saved as `bin\granny2.dll.original`.
+- **Finds the game.** For Anno 1404 it looks up the GOG installation in the registry and checks common GOG, Steam and Ubisoft folders.
+- **Patches only what it recognizes.** It scans the `.dll` and `.exe` files in the game folder for the exact original byte sequence (19 bytes) and patches only that. Any other file is left untouched.
+- **Asks before patching another game.** It first tells you whether the bug can occur there at all, see [Other games](#other-games).
+- **Keeps the original.** Every changed file is backed up next to it as `<file>.original`, for Anno 1404 `bin\granny2.dll.original`.
 - **Checks its work.** It verifies the result and rolls back if anything went wrong.
 - **Asks for administrator rights only when needed.** That happens only if the game folder is not writable, for example under `Program Files`.
 - **Is safe to run again.** It reports when the file is already patched.
@@ -63,7 +67,10 @@ What the script does:
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\Fix-Anno1404-Granny2.ps1
 powershell -ExecutionPolicy Bypass -File .\Fix-Anno1404-Granny2.ps1 -Path "D:\Games\Anno 1404 Gold Edition"
+powershell -ExecutionPolicy Bypass -File .\Fix-Anno1404-Granny2.ps1 -Path "D:\Games\Another Game" -Yes
 ```
+
+`-Path` skips the menu, and `-Yes` skips the confirmation.
 
 ### Option C: by hand with a hex editor
 
@@ -81,9 +88,10 @@ powershell -ExecutionPolicy Bypass -File .\Fix-Anno1404-Granny2.ps1 -Path "D:\Ga
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\Fix-Anno1404-Granny2.ps1 -Restore
+powershell -ExecutionPolicy Bypass -File .\Fix-Anno1404-Granny2.ps1 -Path "D:\Games\Another Game" -Restore
 ```
 
-You can also copy `bin\granny2.dll.original` back over `bin\granny2.dll` by hand.
+The script restores every file that has a `.original` backup in the game folder. You can also do it by hand: copy `<file>.original` back over `<file>`, for Anno 1404 `bin\granny2.dll.original` over `bin\granny2.dll`.
 
 ## FAQ
 
@@ -101,6 +109,32 @@ Your edition ships a different `granny2.dll`, and nothing was changed.
 
 **Does it affect saves, achievements or performance?**
 No.
+
+## Other games
+
+The bug is not in Anno itself but in the **Granny 3D** animation runtime by RAD Game Tools, which hundreds of games used between about 2000 and 2012. The same faulty code was found in:
+
+| Game | Granny version | Bug present | Can it occur? |
+|---|---|---|---|
+| Anno 1404 Gold Edition (GOG) | 2.8.12.0 | yes | **yes**, the game is Large Address Aware |
+| Anno 1701 A.D. (GOG) | 2.7.0.11 | yes | no, unless the game is patched to be Large Address Aware |
+
+The bug can occur only if **all** of these are true:
+
+1. The game is **32-bit**. 64-bit builds of Granny use 64-bit arithmetic and are not affected.
+2. The game is **Large Address Aware**, so it can get memory above 2 GB. This is often added later by the publisher or by a community **"4GB patch"**. Ironically, such a patch, meant to prevent out-of-memory crashes, can trigger this bug in a Granny game.
+3. The game uses Granny's **built-in allocator** (games can replace it with their own).
+4. Its Granny version contains this code. The script recognizes it, whether it is in a separate `granny2.dll` or built into the game's `.exe`.
+
+To check another game, run the script and choose **`2`**, then enter the game folder. The script:
+
+- scans the game's `.dll` and `.exe` files for the faulty code;
+- tells you whether the game is Large Address Aware, which says whether the bug can occur at all;
+- **asks before changing anything** and makes a `.original` backup of every changed file.
+
+If the code is inside an `.exe`, be careful: patching an `.exe` can trip DRM, anti-cheat or launcher file checks. Use `-Restore` if the game then refuses to start.
+
+Only Anno 1404 was tested in actual play. For other games the patch is the same, but it is **untested**. If you try it, please open an issue with the game name, its edition and the result.
 
 ---
 
