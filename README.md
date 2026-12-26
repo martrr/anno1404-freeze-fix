@@ -2,6 +2,8 @@
 
 **Does your Anno 1404 / Anno 1404: Venice freeze after a while? The mouse still moves, but nothing else responds, or the game crashes to the desktop?** This small patch fixes the cause: a memory bug in the game's `granny2.dll`. It affects Windows 10 and Windows 11, with Windows 11 hit much more often.
 
+The bug comes from the **Granny 3D** animation runtime, which many other games of that era use too. The script can also **check and fix other games**, see [Other games](#other-games).
+
 > **Made for the GOG (DRM-free) version** of *Anno 1404 Gold Edition* (Anno 1404 + Venice), and tested on it. Other editions (Steam, Ubisoft Connect, *History Edition*) have not been tested. The script checks the file before it changes anything and leaves an unknown version untouched, see [Tested version](#tested-version).
 
 ## Quick fix
